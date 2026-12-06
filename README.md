@@ -1,151 +1,53 @@
-# Object Detection using ResNet50 and ImageAI
+# Image Detector
 
-This project implements object detection using the pre-trained **ResNet50** model, leveraging the **ImageAI** library. The goal is to detect various objects in images with high accuracy using deep learning techniques. The repository includes all necessary files, such as the model, Python scripts, and required dependencies.
+Command-line tools for finding objects in photos with
+[ImageAI](https://github.com/OlafenwaMoses/ImageAI)'s pre-trained
+**RetinaNet** detector (a ResNet-50 backbone, trained on the 80 COCO object
+classes). It draws boxes on an image, runs on a whole folder, writes JSON
+reports, summarises a report, and compares the objects found in two images.
 
-## Features
+The first version (September 2024) was `detection.py` on a single image.
+Batch detection, JSON reports, statistics, image comparison and the `cli.py`
+entry point were added in April 2026.
 
-- Object detection using a pre-trained **ResNet50** model.
-- Easy-to-use implementation with **ImageAI** library.
-- Supports multiple object detection in images.
-- Adjustable confidence level for detected objects.
-- JSON report generation for single images or entire directories.
-- Programmatic image comparison to find common and unique objects between two images.
+`TODO(you):` add one example output image (input next to the boxed result).
 
-## Requirements
-
-To install the required dependencies, run the following command:
+## Setup
 
 ```bash
 pip install -r requirements.txt
-absl-py==2.1.0
-astunparse==1.6.3
-certifi==2024.8.30
-charset-normalizer==3.3.2
-flatbuffers==24.3.25
-gast==0.6.0
-google-pasta==0.2.0
-grpcio==1.66.1
-h5py==3.11.0
-idna==3.10
-imageai==3.0.3
-keras==3.5.0
-libclang==18.1.1
-Markdown==3.7
-markdown-it-py==3.0.0
-MarkupSafe==2.1.5
-mdurl==0.1.2
-ml-dtypes==0.3.2
-namex==0.0.8
-numpy==1.26.4
-opencv-python==4.10.0.84
-opt-einsum==3.3.0
-optree==0.12.1
-packaging==24.1
-protobuf==4.25.4
-Pygments==2.18.0
-requests==2.32.3
-rich==13.8.1
-setuptools==75.1.0
-six==1.16.0
-tensorboard==2.16.2
-tensorboard-data-server==0.7.2
-tensorflow==2.16.2
-termcolor==2.4.0
-typing_extensions==4.12.2
-urllib3==2.2.3
-Werkzeug==3.0.4
-wheel==0.44.0
-wrapt==1.16.0
-
- ```
-
-## FILES
-
-- `detection.py`: Main Python script that handles single-image object detection.
-- `batch_detection.py`: Script for batch object detection on a directory of images.
-- `report.py`: Script to generate a JSON detection report for one or more images.
-- `compare.py`: Module for comparing detected objects between two images.
-- `stats.py`: Script to compute aggregate statistics from a JSON detection report.
-- `resnet50_coco_best_v2.0.1.h5`: Pre-trained ResNet50 model weights.
-- `requirements.txt`: List of dependencies needed for the project.
-
-## Download File
-
-- `resnet50_coco_best_v2.0.1.h5` file: [Download here](https://drive.google.com/file/d/1olD0BRJl1JLtdU-z5QWk2Ki2c-HHri-R/view?usp=sharing)
-
-## How to Use
-
-1. Install the dependencies:
-
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-2. Place the image you want to process in the same directory as the script or specify the correct path.
-
-3. Run the object detection script:
-
-    ```bash
-    python detection.py --input <path_to_image> --output <path_to_output_image>
-    ```
-
-    Replace `<path_to_image>` with the path to your input image and `<path_to_output_image>` with where you want to save the result.
-
-4. Adjust the minimum confidence threshold (default: 30%):
-
-    ```bash
-    python detection.py --input im.jpeg --output result.jpg --confidence 50
-    ```
-
-5. Use a custom model path:
-
-    ```bash
-    python detection.py --input im.jpeg --output result.jpg --model /path/to/model.h5
-    ```
-
-## Batch Detection
-
-Process an entire directory of images at once using `batch_detection.py`:
-
-```bash
-python batch_detection.py --input-dir ./images --output-dir ./output
 ```
 
-All supported image formats (`.jpg`, `.jpeg`, `.png`, `.bmp`, `.tiff`, `.webp`) in the input directory will be processed. Output images are saved with a `_detected` suffix.
+Download the model weights, `resnet50_coco_best_v2.0.1.h5`, from
+[this Google Drive link](https://drive.google.com/file/d/1olD0BRJl1JLtdU-z5QWk2Ki2c-HHri-R/view?usp=sharing)
+and put the file in the project folder. It is not in the repo.
 
-### Options
+> **Check before relying on this:** `requirements.txt` pins `imageai==3.0.3`.
+> ImageAI 3.x moved to PyTorch and its own `.pt` model files, while
+> `resnet50_coco_best_v2.0.1.h5` is the Keras/TensorFlow file from ImageAI 2.x.
+> `TODO(you):` confirm which ImageAI version you ran this with, and fix either
+> the pin or the model file so a fresh install works.
 
-| Flag            | Description                                | Default                            |
-|-----------------|--------------------------------------------|------------------------------------|
-| `--input-dir`   | Directory containing input images (required) | —                                |
-| `--output-dir`  | Directory to save output images            | `./output`                         |
-| `--model`       | Path to the model file                     | `resnet50_coco_best_v2.0.1.h5`    |
-| `--confidence`  | Minimum confidence percentage              | `30`                               |
+## Commands
 
-## JSON Report Generation
+Every tool can be run directly or through `cli.py`:
 
-Generate a structured JSON report of detected objects without keeping annotated images:
+| Task | Command |
+|---|---|
+| One image → boxed image | `python cli.py detect --input im.jpeg --output result.jpg` |
+| Folder → boxed images (`<name>_detected.jpg`) | `python cli.py batch --input-dir ./images --output-dir ./output` |
+| Image or folder → JSON report | `python cli.py report --input ./images --output report.json` |
+| Report → counts and average confidence per object | `python cli.py stats --input report.json` |
+| Compare two images | `python cli.py compare --image1 a.jpg --image2 b.jpg` |
 
-```bash
-# Single image
-python report.py --input im.jpeg
+Common options: `--model` (path to the weights) and `--confidence` (minimum
+percentage, default **30**). Folders accept `.jpg .jpeg .png .bmp .tiff .webp`.
 
-# Directory of images
-python report.py --input ./images --output results.json
-```
+The direct scripts are `detection.py`, `batch_detection.py`, `report.py`,
+`stats.py` and `compare_cli.py`. (`compare.py` holds the comparison
+function and has no command line of its own.)
 
-The report is saved as a JSON file where each key is an image filename and the value is a list of detected objects with their confidence scores.
-
-### Options
-
-| Flag            | Description                                   | Default                            |
-|-----------------|-----------------------------------------------|------------------------------------|
-| `--input`       | Path to an image or directory (required)       | —                                 |
-| `--output`      | Path to save the JSON report                  | `report.json`                      |
-| `--model`       | Path to the model file                        | `resnet50_coco_best_v2.0.1.h5`    |
-| `--confidence`  | Minimum confidence percentage                 | `30`                               |
-
-### Example Output
+### Report format
 
 ```json
 {
@@ -156,129 +58,42 @@ The report is saved as a JSON file where each key is an image filename and the v
 }
 ```
 
-## Report Statistics
+(Example values, to show the format.)
 
-Compute aggregate statistics from a JSON report generated by `report.py`:
+### Comparing two images
 
-```bash
-python stats.py --input report.json
-```
-
-Optionally save the statistics as a JSON file:
-
-```bash
-python stats.py --input report.json --output stats.json
-```
-
-### Options
-
-| Flag       | Description                                      | Default         |
-|------------|--------------------------------------------------|-----------------|
-| `--input`  | Path to the JSON report from `report.py`         | `report.json`   |
-| `--output` | Optional path to save statistics as JSON         | —               |
-
-### Example Output
+`compare_images()` returns the objects and counts in each image, the classes
+found in both, the classes found in only one, and a similarity score:
 
 ```
-==================================================
-  Detection Report Statistics
-==================================================
-  Total images analysed  : 3
-  Total detections       : 12
-  Unique object types    : 4
-  Avg detections / image : 4.0
-  Most common object     : person
-  Least common object    : dog
---------------------------------------------------
-  Object counts:
-    person                count=   6  avg_confidence=87.32%
-    car                   count=   3  avg_confidence=74.55%
-    bicycle               count=   2  avg_confidence=68.90%
-    dog                   count=   1  avg_confidence=78.12%
-==================================================
+similarity = classes in both images / classes in either image
 ```
 
-## Image Comparison
+This is the Jaccard index over class names. It ignores how many of each
+object there are: an image with one person and an image with ten people and
+a dog score 0.5.
 
-Compare detected objects between two images from the command line:
+## Why 30% confidence
 
-```bash
-python compare.py --image1 image1.jpeg --image2 image2.jpeg
-```
+`TODO(you):` the default threshold is 30%. Did you choose it by trying
+values on your images, or keep ImageAI's example value? Lower finds more
+objects but adds false boxes; higher misses small or partly hidden objects.
 
-Optionally save the comparison result as JSON:
+## Known limits
 
-```bash
-python compare.py --image1 image1.jpeg --image2 image2.jpeg --output comparison.json
-```
+- **The model is loaded again for every image.** `detect()` builds and loads
+  the detector each time it is called, so batch, report and compare runs
+  spend most of their time reloading the same weights. Loading once and
+  passing the detector in would fix it.
+- Only the 80 COCO classes can be detected.
+- The report and compare tools write a temporary boxed image for each input
+  (ImageAI's call needs an output path) and delete it afterwards.
 
-### Options
+`TODO(you):` if you used AI coding assistants on this (for example for the
+April 2026 additions), add the line "Built with help from AI coding assistants."
 
-| Flag            | Description                                | Default                            |
-|-----------------|--------------------------------------------|------------------------------------|
-| `--image1`      | Path to the first image (required)         | —                                  |
-| `--image2`      | Path to the second image (required)        | —                                  |
-| `--model`       | Path to the model file                     | `resnet50_coco_best_v2.0.1.h5`    |
-| `--confidence`  | Minimum confidence percentage              | `30`                               |
-| `--output`      | Optional path to save result as JSON       | —                                  |
+## Credits
 
-You can also use `compare_images` programmatically:
-
-```python
-from compare import compare_images
-
-result = compare_images(
-    "image1.jpeg",
-    "image2.jpeg",
-    "resnet50_coco_best_v2.0.1.h5",
-    min_confidence=30,
-)
-print(result)
-```
-
-### Return Value
-
-The `compare_images` function returns a dictionary with:
-
-| Key                | Description                                              |
-|--------------------|----------------------------------------------------------|
-| `image1`           | Basename of the first image                              |
-| `image2`           | Basename of the second image                             |
-| `image1_objects`   | Object names and counts detected in the first image      |
-| `image2_objects`   | Object names and counts detected in the second image     |
-| `common_objects`   | Object categories found in both images                   |
-| `only_in_image1`   | Object categories found only in the first image          |
-| `only_in_image2`   | Object categories found only in the second image         |
-| `similarity_score` | Ratio of shared categories to total categories (0.0–1.0) |
-
-### Example Output
-
-```python
-{
-    "image1": "park.jpeg",
-    "image2": "street.jpeg",
-    "image1_objects": {"person": 3, "dog": 1},
-    "image2_objects": {"person": 2, "car": 4},
-    "common_objects": ["person"],
-    "only_in_image1": ["dog"],
-    "only_in_image2": ["car"],
-    "similarity_score": 0.3333
-}
-```
-
-## Pre-trained Model
-
-The ResNet50 model is pre-trained on the COCO dataset. The model file included in this repository (`resnet50_coco_best_v2.0.1.h5`) enables accurate detection of a variety of object categories.
-
-## License
-
-This project is licensed under the MIT License. Feel free to use it and modify it as per your needs.
-
-## Contributing
-
-<!-- Contributions are welcome! Feel free to open issues or submit pull requests to improve this project. -->
-
-## Acknowledgments
-
-- **ImageAI** for the detection framework.
-- **COCO Dataset** for providing the dataset used to train the model.
+- [ImageAI](https://github.com/OlafenwaMoses/ImageAI) for the detection library
+  and pre-trained weights.
+- [COCO](https://cocodataset.org) for the dataset the model was trained on.
